@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Elke plantenlijst staat onder een lange, willekeurige sleutel uit de uitnodigingslink.
+    // Alleen wie die sleutel kent, kan de lijst lezen en wijzigen. Lijsten opvragen kan niet.
+    match /h/{key}/{coll}/{id} {
+      allow get, list, write: if key.size() >= 16 && coll in ['plants', 'care'];
+    }
+  }
+}

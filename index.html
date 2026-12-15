@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Onze planten</title>
+<meta name="theme-color" content="#1d4a2e">
+<meta name="description" content="Een gedeelde app om bij te houden wanneer de planten water hebben gekregen en welke nu aandacht nodig hebben. Je voegt planten toe met soort, binnen of buiten, licht, pot en methode (vast schema of eerst aarde voelen), en tikt water, nog vochtig of voeding aan. Het advies past zich aan het seizoen aan. Lijkt op een plantenverzorgingsapp of gietschema.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1511);--ink:light-dark(#17221b,#e6eee8);--mute:light-dark(#5a6a5f,#9fb0a5);
+--leaf:light-dark(#1d4a2e,#143822);--leafink:#f2f7f3;--line:light-dark(#dde5df,#25332a);--card:light-dark(#f4f7f5,#16201a);
+--water:light-dark(#1f72d6,#5aa2ff);--waterbg:light-dark(#e3eefc,#16263b);
+--late:light-dark(#c4361f,#ff7a63);--latebg:light-dark(#fde9e4,#3a1a14);--soon:light-dark(#a86200,#f2b25a);--pot:light-dark(#b45a35,#e08a62)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;font-weight:600;background:var(--card);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+header{background:var(--leaf);color:var(--leafink);padding:28px 0 22px}
+header h1{font-size:clamp(34px,6vw,52px);font-weight:700}
+#sum{font-size:clamp(18px,2.4vw,22px);margin:8px 0 4px;font-weight:500}
+#season{margin:0;opacity:.85;max-width:70ch}
+.hbtn{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.hbtn button{background:#f2f7f3;color:#1d4a2e}
+.hbtn button.ghost{background:transparent;color:#f2f7f3;box-shadow:inset 0 0 0 2px #f2f7f380}
+nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:8px}
+nav button{background:transparent;color:var(--mute);flex:none}
+nav button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+main{padding:18px 0 60px}
+.grp{margin:18px 0 8px;font-size:20px;display:flex;gap:10px;align-items:baseline}
+.grp small{font:500 15px Figtree,sans-serif;color:var(--mute)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.card{display:grid;grid-template-columns:22px minmax(0,1fr);gap:14px;background:var(--card);border-radius:14px;padding:14px 14px 12px}
+.card.late{background:var(--latebg)}
+.gauge{border-radius:11px;background:var(--waterbg);position:relative;overflow:hidden;min-height:96px;box-shadow:inset 0 0 0 2px light-dark(#c9dbf3,#24395a)}
+.gauge i{position:absolute;left:0;right:0;bottom:0;background:var(--water);transition:height .4s}
+.card.late .gauge i{background:var(--late)}
+.card h3{font-size:20px;font-weight:600;overflow-wrap:anywhere}
+.meta{margin:2px 0 6px;color:var(--mute);font-size:15px}
+.st{margin:0;font-weight:600}
+.late .st{color:var(--late)}.now .st{color:var(--water)}.soon .st{color:var(--soon)}
+.last{margin:2px 0 0;font-size:15px;color:var(--mute)}
+.pill{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--pot)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.act button{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.act button.pri{background:var(--water);color:#fff;box-shadow:none}
+.empty{padding:48px 0;text-align:center;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:28px;margin-bottom:8px}
+.note{background:var(--card);border-radius:12px;padding:12px 14px;margin:12px 0;color:var(--mute)}
+dialog{border:0;border-radius:18px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.dh{position:sticky;top:0;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 10px;z-index:2;border-bottom:1px solid var(--line)}
+.dh h2{font-size:24px;overflow-wrap:anywhere}
+.db{padding:14px 18px 18px}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+textarea{min-height:70px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label,.chk{display:flex;align-items:center;gap:8px;margin:0;min-height:44px;padding:0 12px;border-radius:10px;background:var(--card);font-weight:500;cursor:pointer}
+.seg input,.chk input{width:18px;height:18px;accent-color:var(--water)}
+.seg label:has(input:checked){box-shadow:inset 0 0 0 2px var(--water)}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 12px}
+.adv{background:var(--waterbg);border-radius:12px;padding:12px 14px;margin-top:16px}
+.adv b{font:600 22px Outfit,sans-serif}
+.adv ul{margin:6px 0 0;padding-left:18px;font-size:15px;color:var(--mute)}
+.foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.foot .pri,.pri{background:var(--water);color:#fff}
+.del{background:transparent;color:var(--late);margin-left:auto}
+.hist{list-style:none;padding:0;margin:8px 0 0}
+.hist li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist li span{flex:1}
+.hist button{min-height:36px;padding:0 10px;background:transparent;color:var(--mute)}
+.tip{margin:8px 0;font-size:15px}
+h4{margin:18px 0 4px;font:600 17px Outfit,sans-serif}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:none;align-items:center;gap:10px;z-index:20;max-width:calc(100vw - 24px)}
+#toast.on{display:flex}
+#toast button{background:transparent;color:var(--bg);text-decoration:underline}
+.ro .act,.ro .hbtn,.ro .needw{display:none}
+#meLine{margin:14px 0 0;font-size:15px;opacity:.9}
+.link{background:none;color:inherit;text-decoration:underline;padding:0 4px;min-height:32px;font-weight:500}
+.lk{word-break:break-all;background:var(--card);border-radius:10px;padding:10px 12px;font-size:15px;margin:8px 0}
+@media(prefers-reduced-motion:reduce){.gauge i{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Onze planten</h1>
+<p id="sum">Planten laden…</p>
+<p id="season"></p>
+<div class="hbtn"><button id="addBtn" type="button">+ Plant toevoegen</button><button id="rainBtn" class="ghost" type="button" hidden>Het heeft flink geregend</button><button id="shareBtn" class="ghost" type="button" hidden>Huisgenoot uitnodigen</button></div>
+<p id="meLine" hidden>Je gebruikt de app als <b id="meName"></b> · <button type="button" class="link" id="meBtn">wijzig</button></p>
+</div></header>
+<nav><div class="wrap" id="tabs"></div></nav>
+<main><div class="wrap"><div id="msg"></div><div id="out"></div></div></main>
+
+<dialog id="ed"><form id="edf" method="dialog">
+<div class="dh"><h2 id="edt">Plant toevoegen</h2><button type="button" data-close>Sluiten</button></div>
+<div class="db">
+<label for="f_name">Naam</label><input type="text" id="f_name" required maxlength="60" placeholder="Bijv. Grote monstera">
+<div class="row2">
+<div><label for="f_sp">Soort</label><select id="f_sp"></select></div>
+<div><label for="f_place">Plek in huis / tuin</label><input type="text" id="f_place" maxlength="60" placeholder="Bijv. woonkamer, vensterbank"></div>
+</div>
+<label>Waar staat hij?</label>
+<div class="seg"><label><input type="radio" name="out" value="0" checked>Binnen</label><label><input type="radio" name="out" value="1">Buiten</label></div>
+<div class="row2">
+<div><label for="f_light">Licht (t.o.v. raam / zon)</label><select id="f_light">
+<option value="zon">Volle zon – pal voor zuidraam</option>
+<option value="licht" selected>Veel licht, weinig directe zon (oost/west)</option>
+<option value="half">Halfschaduw – 1 à 2 m van het raam</option>
+<option value="donker">Weinig licht – noordkant of ver van raam</option></select></div>
+<div><label for="f_pot">Pot</label><select id="f_pot">
+<option value="klein">Klein (tot ±12 cm)</option><option value="middel" selected>Middel (12–25 cm)</option><option value="groot">Groot (meer dan 25 cm)</option><option value="grond">In de volle grond</option></select></div>
+</div>
+<div class="seg" style="margin-top:10px">
+<label class="chk"><input type="checkbox" id="f_terra">Terracotta pot</label>
+<label class="chk" id="w_heat"><input type="checkbox" id="f_heat">Bij de verwarming</label>
+<label class="chk" id="w_cover" hidden><input type="checkbox" id="f_cover">Overdekt (krijgt geen regen)</label>
+</div>
+<label>Hoe bepalen we wanneer?</label>
+<div class="seg"><label><input type="radio" name="mode" value="schema" checked>Vast schema</label><label><input type="radio" name="mode" value="voelen">Op gevoel – eerst aarde voelen</label></div>
+<div class="row2">
+<div><label for="f_own">Eigen interval in dagen (optioneel)</label><input type="number" id="f_own" min="1" max="90" inputmode="numeric" placeholder="Leeg = automatisch"></div>
+</div>
+<label for="f_notes">Notities</label><textarea id="f_notes" maxlength="400" placeholder="Bijv. alleen regenwater, hangt slap als hij dorst heeft"></textarea>
+<div class="adv" id="f_adv"></div>
+<div class="foot"><button type="submit" class="pri" id="saveBtn">Opslaan</button><button type="button" data-close>Annuleren</button><button type="button" class="del" id="delBtn" hidden>Verwijderen</button></div>
+</div></form></dialog>
+
+<dialog id="dt"><div class="dh"><h2 id="dtt"></h2><button type="button" data-close>Sluiten</button></div><div class="db" id="dtb"></div></dialog>
+<dialog id="setup"><div class="dh"><h2>Plantenlijst koppelen</h2></div><div class="db">
+<p>Kreeg je een link van je huisgenoot? Plak hem hieronder. Anders start je een nieuwe, lege lijst die je daarna deelt.</p>
+<label for="joinIn">Link van je huisgenoot</label><input type="text" id="joinIn" placeholder="https://…#k=…" autocomplete="off">
+<p class="tip" id="joinErr" hidden style="color:var(--late)">Dit lijkt geen geldige uitnodigingslink.</p>
+<div class="foot"><button type="button" class="pri" id="joinBtn">Koppelen</button><button type="button" id="newBtn">Nieuwe lijst starten</button></div>
+</div></dialog>
+<dialog id="nm"><form id="nmf" method="dialog"><div class="dh"><h2>Hoe heet je?</h2></div><div class="db">
+<p>Zo zien jullie wie de planten water heeft gegeven. Dit wordt alleen op dit apparaat onthouden.</p>
+<label for="nmIn">Naam</label><input type="text" id="nmIn" maxlength="30" required autocomplete="given-name">
+<div class="foot"><button type="submit" class="pri">Opslaan</button></div></div></form></dialog>
+<dialog id="sh"><div class="dh"><h2>Huisgenoot uitnodigen</h2><button type="button" data-close>Sluiten</button></div><div class="db">
+<p>Stuur deze link naar je huisgenoot (bijvoorbeeld via WhatsApp). Wie hem opent, ziet en bewerkt dezelfde lijst. Inloggen is niet nodig.</p>
+<p class="lk" id="shLink"></p>
+<div class="foot"><button type="button" class="pri" id="copyBtn">Link kopiëren</button></div>
+<p class="tip">Iedereen die deze link heeft, kan de lijst aanpassen. Deel hem dus alleen met wie je vertrouwt.</p>
+</div></dialog>
+<div id="toast" role="status"><span id="toastT"></span><button type="button" id="undoBtn">Ongedaan maken</button></div>
+
+<script src="config.js"></script>
+<script type="module" src="store.js"></script>
+<script>
+{
+const DAY=864e5;
+const SP=[
+{k:'monstera',n:'Monstera',g:'Kamerplanten',d:7,dry:'half',w:1.8,m:4,tip:'Laat de bovenste 3–5 cm opdrogen. Gele bladeren = meestal te veel water.'},
+{k:'pothos',n:'Scindapsus / Pothos',g:'Kamerplanten',d:7,dry:'half',w:1.8,m:4,tip:'Hangende blaadjes betekenen dorst; herstelt snel na water.'},
+{k:'philodendron',n:'Philodendron',g:'Kamerplanten',d:7,dry:'half',w:1.8,m:4,tip:'Bovenlaag laten opdrogen; houdt van hogere luchtvochtigheid.'},
+{k:'ficusl',n:'Vioolbladplant (Ficus lyrata)',g:'Kamerplanten',d:8,dry:'half',w:1.7,m:4,tip:'Houdt niet van verplaatsen en tocht. Bladval bij te nat of te koud.'},
+{k:'ficuse',n:'Rubberplant (Ficus elastica)',g:'Kamerplanten',d:10,dry:'half',w:1.8,m:4,tip:'Liever iets te droog dan te nat.'},
+{k:'calathea',n:'Calathea',g:'Kamerplanten',d:5,dry:'vochtig',w:1.4,m:4,tip:'Licht vochtig houden, liefst kalkarm water (regen- of gefilterd water). Krullende bladeren = dorst of droge lucht.'},
+{k:'vredeslelie',n:'Lepelplant (Spathiphyllum)',g:'Kamerplanten',d:5,dry:'vochtig',w:1.4,m:4,tip:'Hangt duidelijk slap als hij dorst heeft; dat is je signaal.'},
+{k:'varen',n:'Varen',g:'Kamerplanten',d:3,dry:'vochtig',w:1.4,m:6,tip:'Nooit laten uitdrogen; houdt van vochtige lucht.'},
+{k:'pilea',n:'Pannenkoekplant (Pilea)',g:'Kamerplanten',d:6,dry:'half',w:1.6,m:4,tip:'Bovenlaag laten opdrogen; draai de pot af en toe voor rechte groei.'},
+{k:'alocasia',n:'Alocasia',g:'Kamerplanten',d:6,dry:'half',w:2,m:4,tip:'Gevoelig voor natte voeten, zeker in de winter. Kan in de winter bladeren verliezen.'},
+{k:'strelitzia',n:'Strelitzia (paradijsvogelbloem)',g:'Kamerplanten',d:8,dry:'half',w:1.8,m:4,tip:'Veel licht; bovenste paar cm laten opdrogen.'},
+{k:'palm',n:'Palm (Areca, Kentia)',g:'Kamerplanten',d:7,dry:'half',w:1.6,m:4,tip:'Bruine puntjes = droge lucht of kalkrijk water.'},
+{k:'orchidee',n:'Orchidee (Phalaenopsis)',g:'Kamerplanten',d:8,dry:'droog',w:1.5,m:3,tip:'Water als de wortels zilvergrijs zijn (groen = genoeg). 10 min dompelen, goed laten uitlekken.'},
+{k:'zz',n:'Zamioculcas (ZZ-plant)',g:'Vetplanten & droogte',d:14,dry:'droog',w:2.5,m:6,tip:'Volledig laten opdrogen. Overwatering is de grootste doodsoorzaak.'},
+{k:'sansevieria',n:'Vrouwentong (Sansevieria)',g:'Vetplanten & droogte',d:14,dry:'droog',w:2.5,m:6,tip:'Volledig laten opdrogen; in de winter heel weinig.'},
+{k:'vetplant',n:'Vetplant (succulent)',g:'Vetplanten & droogte',d:12,dry:'droog',w:3,m:6,tip:'Pas water als de aarde helemaal droog is; rimpelige blaadjes = dorst.'},
+{k:'cactus',n:'Cactus',g:'Vetplanten & droogte',d:14,dry:'droog',w:4,m:6,tip:'In de winter vrijwel geen water (koel en droog = bloei later).'},
+{k:'aloe',n:'Aloë vera',g:'Vetplanten & droogte',d:14,dry:'droog',w:3,m:6,tip:'Volledig laten opdrogen; dunne, gekrulde bladeren = dorst.'},
+{k:'kruiden',n:'Kruiden (basilicum, munt, peterselie)',g:'Buiten & eetbaar',d:2,dry:'vochtig',w:1.6,m:3,tip:'Basilicum water van onderen geven; munt mag nooit uitdrogen.'},
+{k:'moestuin',n:'Groente in pot (tomaat, paprika)',g:'Buiten & eetbaar',d:2,dry:'vochtig',w:2,m:2,tip:'Regelmatig en gelijkmatig water voorkomt barsten en neusrot. In hitte soms dagelijks.'},
+{k:'olijf',n:'Olijfboom',g:'Buiten & eetbaar',d:7,dry:'droog',w:2.5,m:4,tip:'Liever droog dan nat. Bij strenge vorst (onder −5 °C) beschermen.'},
+{k:'lavendel',n:'Lavendel',g:'Buiten & eetbaar',d:7,dry:'droog',w:2.5,m:0,tip:'Houdt van droog en zon; natte voeten in de winter is fataal.'},
+{k:'hortensia',n:'Hortensia',g:'Buiten & eetbaar',d:3,dry:'vochtig',w:2.5,m:3,tip:'Drinkt veel in de zomer; slappe bladeren op een warme middag = water.'},
+{k:'geranium',n:'Geranium',g:'Buiten & eetbaar',d:4,dry:'half',w:3,m:2,tip:'Bovenlaag laten opdrogen. Vorstvrij overwinteren.'},
+{k:'heester',n:'Heester / buxus in pot',g:'Buiten & eetbaar',d:5,dry:'half',w:2.5,m:4,tip:'Potten drogen sneller uit dan je denkt, ook in de herfst bij wind.'},
+{k:'bloeiend',n:'Bloeiende kamerplant (anthurium e.d.)',g:'Kamerplanten',d:6,dry:'half',w:1.6,m:3,tip:'Bovenste 2 cm laten opdrogen; bloeiende planten drinken iets meer.'},
+{k:'anders',n:'Anders / weet ik niet',g:'Overig',d:7,dry:'half',w:1.8,m:4,tip:'Begin met "op gevoel": voel aan de aarde en laat de app leren van jullie ritme.'}];
+const SPK=Object.fromEntries(SP.map(s=>[s.k,s]));
+const DRY={droog:'Pas water als de aarde helemaal droog is: vinger tot de knokkel erin, pot voelt licht.',half:'Water als de bovenste 2–3 cm droog aanvoelen.',vochtig:'Houd de aarde licht vochtig; niet laten uitdrogen, maar ook geen water in de schotel laten staan.'};
+const SF=[1,.9,.6,.35,.15,.05,0,.05,.3,.55,.85,1];
+const MONTH=['Januari: groeirust. Minder water, geen voeding. De verwarming droogt de lucht; tropische planten bij elkaar zetten helpt.','Februari: nog rust, maar de dagen lengen. Water spaarzaam, nog geen voeding.','Maart: planten worden wakker. Water langzaam opvoeren; goed moment om te verpotten.','April: het groeiseizoen begint, start met voeding. Vorstgevoelige buitenplanten pas na half mei (IJsheiligen) naar buiten.','Mei: volop groei. Na half mei kunnen kuipplanten naar buiten.','Juni: veel licht en warmte, de meeste planten drinken nu het meest. Let op felle middagzon achter glas.','Juli: hoogzomer. Buitenpotten bij hitte soms dagelijks, liefst ’s ochtends of ’s avonds.','Augustus: nog volop zomer en groei. Blijf voeden tot ongeveer half september.','September: de groei neemt af. Voeding afbouwen; vorstgevoelige kuipplanten voorbereiden op binnen.','Oktober: minder licht, minder water. Vorstgevoelige buitenplanten naar binnen of afdekken.','November: de rustperiode begint. Let op droge lucht door de verwarming, maar geef niet te veel water.','December: groeirust. De meeste kamerplanten hebben nu veel minder water nodig; buiten geen water bij vorst.'];
+const LIGHT={zon:[.8,'Volle zon'],licht:[1,'Veel licht'],half:[1.15,'Halfschaduw'],donker:[1.35,'Weinig licht']};
+const POT={klein:[.75,'Kleine pot droogt snel'],middel:[1,'Middelgrote pot'],groot:[1.3,'Grote pot houdt water vast'],grond:[2,'In de volle grond']};
+const KIND={w:'Water gegeven',r:'Regen',c:'Gevoeld: nog vochtig',f:'Voeding gegeven'};
+
+let st=null,key=null,me='',canWrite=true;
+let plants={},care={},filter='alle',editId=null,openId=null,lastAct=null,loaded={p:false,c:false};
+try{filter=localStorage.getItem('pl_filter')||'alle'}catch(e){}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const ddiff=(a,b)=>Math.round((sod(a)-sod(b))/DAY);
+const fmtD=t=>new Date(t).toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+const ago=t=>{const n=ddiff(Date.now(),t);return n<=0?'vandaag':n===1?'gisteren':n+' dagen geleden'};
+const who=n=>!n?'':n===me?'jou':n;
+const lerp=(a,b,s)=>a+(b-a)*s;
+
+function calc(p,h,now=Date.now()){
+  const sp=SPK[p.sp]||SPK.anders,mo=new Date(now).getMonth(),s=SF[mo],out=p.out,fx=[];
+  const seasonName=mo<2||mo===11?'Winter':mo<5?'Lente':mo<8?'Zomer':'Herfst';
+  fx.push([+lerp(.85,sp.w,s).toFixed(2),seasonName+(s>.5?' – groeirust':s<.2?' – groeiseizoen':'')]);
+  if(out){fx.push([+lerp(.75,1.6,s).toFixed(2),s>.5?'Buiten: weinig verdamping':'Buiten: zon en wind']);}
+  const L=LIGHT[p.light]||LIGHT.licht;if(L[0]!==1)fx.push(L);
+  const P=POT[p.pot]||POT.middel;if(P[0]!==1&&!(p.pot==='grond'&&!out))fx.push(P);
+  if(p.terra&&p.pot!=='grond')fx.push([.85,'Terracotta ademt']);
+  if(!out&&p.heat&&s>.2)fx.push([+(1-.3*s).toFixed(2),'Bij de verwarming']);
+  let model=sp.d;fx.forEach(f=>model*=f[0]);
+  const ws=h.filter(e=>e.k==='w'||e.k==='r').map(e=>e.t).sort((a,b)=>a-b);
+  const gaps=[];for(let i=1;i<ws.length;i++){const g=(ws[i]-ws[i-1])/DAY;if(g>=.5)gaps.push(g)}
+  const lastG=gaps.slice(-5).sort((a,b)=>a-b),obs=lastG.length>=3?lastG[Math.floor(lastG.length/2)]:null;
+  let iv=model,how='Berekend';
+  if(p.own>0){iv=p.own;how='Eigen interval'}
+  else if(p.mode==='voelen'&&obs){iv=(model+obs)/2;how='Berekend + jullie ritme'}
+  iv=Math.max(1,Math.min(90,Math.round(iv)));
+  const lastW=ws.length?ws[ws.length-1]:null;
+  const lastC=Math.max(0,...h.filter(e=>e.k==='c').map(e=>e.t));
+  const lastF=Math.max(0,...h.filter(e=>e.k==='f').map(e=>e.t));
+  const feel=p.mode==='voelen';
+  let target,fill;
+  if(!lastW){target=now;fill=0}
+  else{
+    target=lastW+(feel?Math.max(1,Math.round(iv*.8)):iv)*DAY;
+    if(lastC>lastW)target=Math.max(target,lastC+Math.max(1,Math.round(iv*.3))*DAY);
+    fill=Math.max(0,Math.min(1,1-(now-lastW)/(target-lastW||1)));
+  }
+  const left=ddiff(target,now);
+  const st=!lastW?'late':left<0?'late':left===0?'now':left<=2?'soon':'ok';
+  let txt;
+  if(!lastW)txt=feel?'Nog niet gelogd – voel even aan de aarde':'Nog niet gelogd – wanneer kreeg hij water?';
+  else if(left<0)txt=(feel?'Voel aan de aarde · ':'Water geven · ')+(-left)+(left===-1?' dag':' dagen')+' te laat';
+  else if(left===0)txt=feel?'Vandaag even voelen':'Vandaag water geven';
+  else if(left===1)txt=feel?'Morgen even voelen':'Morgen water';
+  else txt=(left<=2?'Over 2 dagen':'Op orde')+' · '+(feel?'voelen ':'water ')+fmtD(target);
+  const feedSeason=mo>=3&&mo<=8,feedDue=sp.m>0&&feedSeason&&(!lastF||now-lastF>sp.m*7*DAY);
+  const last=[...h].sort((a,b)=>b.t-a.t)[0]||null;
+  return{sp,fx,model,iv,how,obs,lastW,target,left,st,txt,fill,feedDue,feedSeason,last,s,out};
+}
+
+function hist(id){return (care[id]&&Array.isArray(care[id].h))?care[id].h.filter(e=>e&&typeof e.t==='number'&&KIND[e.k]):[]}
+
+function render(){
+  const all=Object.values(plants).map(p=>({p,c:calc(p,hist(p.id))}));
+  const mo=new Date().getMonth();
+  $('season').textContent=MONTH[mo];
+  const att=all.filter(x=>x.c.st==='late'||x.c.st==='now');
+  const nW=att.filter(x=>x.p.mode!=='voelen').length,nF=att.length-nW;
+  if(!loaded.p)return;
+  $('sum').textContent=!all.length?'Nog geen planten toegevoegd.':!att.length?'Alles op orde. Volgende beurt: '+fmtD(Math.min(...all.map(x=>x.c.target)))+'.':[nW?nW+(nW===1?' plant wil':' planten willen')+' water':'',nF?nF+(nF===1?' plant':' planten')+' even voelen':''].filter(Boolean).join(' · ')+' · '+(all.length-att.length)+' op orde';
+  $('rainBtn').hidden=!all.some(x=>x.p.out&&!x.p.cover&&x.p.pot!=='grond'||x.p.out&&x.p.pot==='grond');
+  const cnt={alle:all.length,binnen:all.filter(x=>!x.p.out).length,buiten:all.filter(x=>x.p.out).length};
+  $('tabs').innerHTML=[['alle','Alles'],['binnen','Binnen'],['buiten','Buiten']].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${filter===k}">${l} (${cnt[k]})</button>`).join('');
+  if(!all.length){$('out').innerHTML=`<div class="empty"><h2>Begin met jullie eerste plant</h2><p>Kies de soort en waar hij staat; de app rekent uit wanneer hij water nodig heeft.</p>${st?'<button type="button" class="pri" data-a="add">+ Plant toevoegen</button>':''}</div>`;return}
+  const vis=all.filter(x=>filter==='alle'||(filter==='buiten')===!!x.p.out).sort((a,b)=>a.c.target-b.c.target||a.p.name.localeCompare(b.p.name));
+  const G=[['Nu doen',vis.filter(x=>x.c.st==='late'||x.c.st==='now')],['Binnenkort',vis.filter(x=>x.c.st==='soon')],['Op orde',vis.filter(x=>x.c.st==='ok')]];
+  $('out').innerHTML=G.filter(g=>g[1].length).map(([t,xs])=>`<h2 class="grp">${t}<small>${xs.length}</small></h2><div class="list">${xs.map(card).join('')}</div>`).join('')||'<p class="empty">Geen planten in deze groep.</p>';
+  if(openId&&$('dt').open)renderDetail();
+}
+
+function card({p,c}){
+  const feel=p.mode==='voelen',l=c.last;
+  const lastTxt=l?`${KIND[l.k]} ${ago(l.t)}${l.by?' door '+esc(who(l.by)):''}`:'Nog niets gelogd';
+  return `<article class="card ${c.st}" data-id="${esc(p.id)}">
+<div class="gauge" title="Geschatte vochtigheid"><i style="height:${Math.round(c.fill*100)}%"></i></div>
+<div><h3>${esc(p.name)}</h3>
+<p class="meta">${esc(c.sp.n)}${p.place?' · '+esc(p.place):''} · ${p.out?'buiten':'binnen'}${feel?' · op gevoel':''}</p>
+<p class="st">${esc(c.txt)}</p><p class="last">${lastTxt}</p>
+${c.feedDue?'<span class="pill">Ook voeding geven deze maand</span>':''}
+<div class="act">${c.st==='ok'?'':`<button type="button" class="pri" data-a="w">Water gegeven</button><button type="button" data-a="c">Nog vochtig</button>`}${c.feedDue?'<button type="button" data-a="f">Gevoed</button>':''}<button type="button" data-a="open">${c.st==='ok'?'Details / water':'Details'}</button></div>
+</div></article>`;
+}
+
+const queue={};
+function write(path,fn){queue[path]=(queue[path]||Promise.resolve()).then(fn).catch(e=>{
+  if(e&&e.code==='permission-denied')showMsg('De database weigert het opslaan. Controleer de beveiligingsregels in Firebase.');
+  else if(e&&e.code==='resource-exhausted')showMsg('Het gratis dagquotum van de database is op. Morgen werkt het weer.');
+  else showMsg('Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw.');
+});return queue[path]}
+
+function addEntries(id,entries){
+  const h=[...hist(id),...entries].sort((a,b)=>a.t-b.t).slice(-60);
+  care[id]={id,h};render();
+  return write('care/'+id,()=>st.set(key,'care',id,{id,h}));
+}
+function removeEntry(id,t,k){
+  const h=hist(id).filter(e=>!(e.t===t&&e.k===k));
+  care[id]={id,h};render();
+  return write('care/'+id,()=>st.set(key,'care',id,{id,h}));
+}
+function act(id,k,t=Date.now()){
+  if(!st)return;
+  const e={t,k,by:me||null};addEntries(id,[e]);
+  lastAct=[[id,e]];toast(KIND[k]+' · '+(plants[id]?plants[id].name:''));
+}
+let tt;
+function toast(t){$('toastT').textContent=t;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('on');lastAct=null},6000)}
+function showMsg(t){$('msg').innerHTML=t?`<p class="note">${esc(t)}</p>`:''}
+
+/* ---------- edit dialog ---------- */
+const F=id=>$('f_'+id);
+F('sp').innerHTML=[...new Set(SP.map(s=>s.g))].map(g=>`<optgroup label="${g}">${SP.filter(s=>s.g===g).map(s=>`<option value="${s.k}">${s.n}</option>`).join('')}</optgroup>`).join('');
+function formVal(){
+  const f=$('edf');
+  return{name:F('name').value.trim(),sp:F('sp').value,place:F('place').value.trim(),out:f.out.value==='1',light:F('light').value,pot:F('pot').value,terra:F('terra').checked,heat:F('heat').checked,cover:F('cover').checked,mode:f.mode.value,own:Math.max(0,Math.min(90,parseInt(F('own').value)||0)),notes:F('notes').value.trim()};
+}
+function updAdv(){
+  const v=formVal(),c=calc(v,editId?hist(editId):[]);
+  $('w_heat').hidden=v.out;$('w_cover').hidden=!v.out;
+  $('f_adv').innerHTML=`Advies nu: <b>${v.mode==='voelen'?'voelen na ±'+Math.max(1,Math.round(c.iv*.8))+' dagen':'elke '+c.iv+(c.iv===1?' dag':' dagen')+' water'}</b>
+<ul><li>Basis ${esc(c.sp.n)}: ${c.sp.d} dagen (zomer, binnen)</li>${c.fx.map(f=>`<li>${esc(f[1])}: ×${f[0]}</li>`).join('')}${v.own?`<li>Eigen interval ${v.own} dagen gaat voor</li>`:''}${c.obs?`<li>Jullie ritme tot nu: ±${Math.round(c.obs)} dagen</li>`:''}</ul>
+<p class="tip">${esc(DRY[c.sp.dry])}</p>`;
+}
+$('edf').addEventListener('input',updAdv);
+function openEdit(id){
+  editId=id||null;const p=id?plants[id]:{sp:'anders',light:'licht',pot:'middel',mode:'schema'};
+  $('edt').textContent=id?'Plant bewerken':'Plant toevoegen';
+  F('name').value=p.name||'';F('sp').value=SPK[p.sp]?p.sp:'anders';F('place').value=p.place||'';
+  $('edf').out.value=p.out?'1':'0';F('light').value=p.light||'licht';F('pot').value=p.pot||'middel';
+  F('terra').checked=!!p.terra;F('heat').checked=!!p.heat;F('cover').checked=!!p.cover;
+  $('edf').mode.value=p.mode==='voelen'?'voelen':'schema';F('own').value=p.own||'';F('notes').value=p.notes||'';
+  $('delBtn').hidden=!id;$('delBtn').textContent='Verwijderen';$('delBtn').dataset.sure='';
+  updAdv();if($('dt').open)$('dt').close();$('ed').showModal();
+}
+$('edf').addEventListener('submit',ev=>{
+  ev.preventDefault();if(!st)return;
+  const v=formVal();if(!v.name){F('name').focus();return}
+  const id=editId||Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const old=plants[id]||{};
+  const p={...v,id,created:old.created||Date.now(),by:old.by||me||null};
+  plants[id]=p;render();$('ed').close();
+  write('plants/'+id,()=>st.set(key,'plants',id,p));
+  if(!editId)openDetail(id);
+});
+$('delBtn').addEventListener('click',()=>{
+  const b=$('delBtn');if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Zeker? Tik nogmaals';return}
+  const id=editId;delete plants[id];delete care[id];$('ed').close();render();
+  write('plants/'+id,()=>st.del(key,'plants',id));write('care/'+id,()=>st.del(key,'care',id));
+});
+
+/* ---------- detail dialog ---------- */
+function openDetail(id){openId=id;renderDetail();if(!$('dt').open)$('dt').showModal()}
+function renderDetail(){
+  const p=plants[openId];if(!p){$('dt').close();return}
+  const h=hist(p.id),c=calc(p,h);
+  $('dtt').textContent=p.name;
+  const today=new Date(),iso=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  const tips=[c.sp.tip,DRY[c.sp.dry]];
+  if(p.mode==='voelen')tips.push('Op gevoel: de app herinnert je om te voelen. Nog vochtig? Tik "Nog vochtig" en hij vraagt het over een paar dagen weer.');
+  if(c.out&&c.s>.5)tips.push('Bij vorst geen water geven; zet potten op voetjes en geef alleen water als de kluit droog is en het niet vriest.');
+  if(c.out&&!p.cover)tips.push('Na een flinke regenbui: tik bovenaan op "Het heeft flink geregend", dan telt dat als beurt.');
+  if(!c.out&&p.heat&&c.s>.3)tips.push('Naast de verwarming droogt de bovenlaag snel, maar dieper kan het nog nat zijn: voel ook een paar cm diep.');
+  if(c.sp.m)tips.push(c.feedSeason?`Voeding: ongeveer elke ${c.sp.m} weken (april t/m september).`:'Geen voeding tot april.');
+  $('dtb').innerHTML=`<p class="st" style="color:var(--${c.st==='late'?'late':c.st==='ok'?'ink':c.st==='soon'?'soon':'water'})">${esc(c.txt)}</p>
+<p class="meta">${esc(c.sp.n)}${p.place?' · '+esc(p.place):''} · ${p.out?'buiten':'binnen'} · ${p.mode==='voelen'?'op gevoel':'vast schema'} · ${esc(c.how.toLowerCase())}: ${c.iv} ${c.iv===1?'dag':'dagen'}</p>
+<div class="act needw"><button type="button" class="pri" data-d="w">Water gegeven</button><button type="button" data-d="c">Nog vochtig</button>${c.sp.m&&c.feedSeason?'<button type="button" data-d="f">Gevoed</button>':''}<button type="button" data-d="edit">Bewerken</button></div>
+${p.notes?`<h4>Notities</h4><p class="tip">${esc(p.notes)}</p>`:''}
+<h4>Verzorging</h4>${tips.map(t=>`<p class="tip">${esc(t)}</p>`).join('')}
+<h4>Waarom dit interval</h4><ul class="tip"><li>Basis: ${c.sp.d} dagen</li>${c.fx.map(f=>`<li>${esc(f[1])}: ×${f[0]}</li>`).join('')}${p.own?`<li>Eigen interval: ${p.own} dagen</li>`:''}${c.obs?`<li>Jullie gemiddelde ritme: ±${Math.round(c.obs)} dagen</li>`:''}</ul>
+<div class="needw"><h4>Eerdere beurt toevoegen</h4><div class="row2"><div><label for="bd">Datum</label><input type="date" id="bd" max="${iso}" value="${iso}"></div><div><label for="bk">Wat</label><select id="bk"><option value="w">Water gegeven</option><option value="c">Gevoeld: nog vochtig</option><option value="f">Voeding gegeven</option></select></div></div><div class="foot" style="margin-top:8px"><button type="button" data-d="back">Toevoegen</button></div></div>
+<h4>Geschiedenis</h4>${h.length?`<ul class="hist">${[...h].sort((a,b)=>b.t-a.t).slice(0,25).map(e=>`<li><span>${fmtD(e.t)} · ${KIND[e.k]}${e.by?' · '+esc(who(e.by)):''}</span>${canWrite?`<button type="button" data-rm="${e.t}|${e.k}" aria-label="Verwijder">Verwijder</button>`:''}</li>`).join('')}</ul>`:'<p class="tip">Nog niets gelogd.</p>'}`;
+}
+$('dtb').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const id=openId;
+  if(b.dataset.rm){const[t,k]=b.dataset.rm.split('|');removeEntry(id,+t,k);return}
+  const d=b.dataset.d;
+  if(d==='edit')openEdit(id);
+  else if(d==='back'){const v=$('bd').value;if(!v)return;const[y,m,dd]=v.split('-').map(Number);const t=new Date(y,m-1,dd,12).getTime();act(id,$('bk').value,Math.min(t,Date.now()))}
+  else if(d)act(id,d);
+});
+
+/* ---------- global events ---------- */
+document.addEventListener('click',ev=>{
+  const c=ev.target.closest('[data-close]');if(c){c.closest('dialog').close();return}
+  const f=ev.target.closest('[data-f]');if(f){filter=f.dataset.f;try{localStorage.setItem('pl_filter',filter)}catch(e){}render();return}
+  const b=ev.target.closest('#out button');if(!b)return;
+  if(b.dataset.a==='add'){openEdit();return}
+  const id=b.closest('[data-id]')?.dataset.id;if(!id)return;
+  if(b.dataset.a==='open')openDetail(id);else act(id,b.dataset.a);
+});
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('click',ev=>{if(ev.target===d)d.close()});
+$('dt').addEventListener('close',()=>{openId=null});
+$('addBtn').addEventListener('click',()=>openEdit());
+$('rainBtn').addEventListener('click',()=>{
+  if(!st)return;const t=Date.now();
+  const ids=Object.values(plants).filter(p=>p.out&&(!p.cover||p.pot==='grond')).map(p=>p.id);
+  lastAct=ids.map(id=>{const e={t,k:'r',by:me||null};addEntries(id,[e]);return[id,e]});
+  toast('Regen gelogd voor '+ids.length+(ids.length===1?' buitenplant':' buitenplanten'));
+});
+$('undoBtn').addEventListener('click',()=>{if(lastAct){lastAct.forEach(([id,e])=>removeEntry(id,e.t,e.k));lastAct=null}$('toast').classList.remove('on')});
+setInterval(()=>{if(loaded.p&&!document.querySelector('dialog[open]'))render()},10*60*1000);
+
+/* ---------- data ---------- */
+const KEYRE=/[#&]k=([a-z0-9]{16,40})/;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const link=()=>location.origin+location.pathname+'#k='+key;
+let shareNext=false;
+function setMe(n){me=n;lsSet('pl_me',n);$('meName').textContent=n;$('meLine').hidden=false;render();if(shareNext){shareNext=false;$('shareBtn').click()}}
+$('nmf').addEventListener('submit',ev=>{ev.preventDefault();const n=$('nmIn').value.trim();if(!n)return;$('nm').close();setMe(n)});
+$('nm').addEventListener('cancel',ev=>{if(!me)ev.preventDefault()});
+$('setup').addEventListener('cancel',ev=>ev.preventDefault());
+$('meBtn').addEventListener('click',()=>{$('nmIn').value=me;$('nm').showModal()});
+$('shareBtn').addEventListener('click',()=>{$('shLink').textContent=link();$('copyBtn').textContent='Link kopiëren';$('sh').showModal()});
+$('copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(link());$('copyBtn').textContent='Gekopieerd'}catch(e){const r=document.createRange();r.selectNodeContents($('shLink'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);$('copyBtn').textContent='Selecteer en kopieer de link'}});
+$('joinBtn').addEventListener('click',()=>{const m=$('joinIn').value.match(KEYRE);if(!m){$('joinErr').hidden=false;return}$('setup').close();useKey(m[1])});
+$('newBtn').addEventListener('click',()=>{const a=new Uint8Array(20);crypto.getRandomValues(a);$('setup').close();shareNext=true;useKey([...a].map(b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join(''))});
+
+function useKey(k){
+  key=k;lsSet('pl_key',k);
+  if(!KEYRE.test(location.hash))history.replaceState(null,'','#k='+k);
+  $('shareBtn').hidden=false;
+  if(!me){$('nmIn').value='';$('nm').showModal()}
+  else if(shareNext){shareNext=false;setTimeout(()=>$('shareBtn').click())}
+  connect();
+}
+let unsub=[];
+function connect(){
+  unsub.forEach(u=>u());unsub=[];plants={};care={};loaded={p:false,c:false};render();
+  $('sum').textContent='Planten laden…';
+  const timer=setTimeout(()=>{if(!loaded.p)showMsg('De gedeelde lijst is nog niet bereikbaar. Controleer je internetverbinding.')},10000);
+  const fail=e=>{clearTimeout(timer);showMsg(e&&e.code==='permission-denied'?'De database weigert toegang. Controleer de beveiligingsregels in Firebase.':'De verbinding met de gedeelde lijst is verbroken. Herlaad de pagina.')};
+  unsub.push(st.listen(key,'plants',(docs,cached)=>{
+    const n={};docs.forEach(d=>{const v=d.data;if(v&&typeof v.name==='string')n[d.id]={...v,id:d.id}});
+    plants=n;if(!cached||docs.length)loaded.p=true;
+    if(!cached){clearTimeout(timer);if($('msg').textContent.startsWith('De gedeelde lijst'))showMsg('')}
+    render();
+  },fail));
+  unsub.push(st.listen(key,'care',docs=>{
+    const n={};docs.forEach(d=>{const v=d.data;if(v)n[d.id]={id:d.id,h:Array.isArray(v.h)?v.h:[]}});
+    care=n;loaded.c=true;render();
+  },fail));
+}
+window.addEventListener('hashchange',()=>{const m=location.hash.match(KEYRE);if(m&&m[1]!==key&&st)useKey(m[1])});
+
+function start(){
+  if(!window.plStore){$('sum').textContent='Nog niet gekoppeld aan een database';showMsg(window.FIREBASE_CONFIG?'De database kon niet laden. Controleer je internetverbinding en herlaad de pagina.':'Deze app is nog niet gekoppeld aan een Firebase-database. Vul config.js in (zie SETUP.md).');document.body.classList.add('ro');return}
+  st=window.plStore;
+  me=lsGet('pl_me')||'';if(me){$('meName').textContent=me;$('meLine').hidden=false}
+  const m=location.hash.match(KEYRE),k=m?m[1]:lsGet('pl_key');
+  if(k)useKey(k);else{$('sum').textContent='Welkom';$('setup').showModal()}
+}
+render();
+if('plStore' in window)start();
+else{
+  let done=false;const go=()=>{if(!done){done=true;start()}};
+  window.addEventListener('plstore',go);
+  setTimeout(()=>{if(!done){done=true;start()}},12000);
+}
+}
+</script>
+</body>
+</html>
